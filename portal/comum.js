@@ -1,0 +1,99 @@
+/* InfoPrime — Portal do Cliente: funções compartilhadas */
+(() => {
+  const cfg = window.INFOPRIME_CONFIG || {};
+  const configurado = /^https:\/\//.test(cfg.supabaseUrl || "") && (cfg.supabaseAnonKey || "").length > 20;
+  // Demonstração só existe enquanto o portal não está ligado ao Supabase.
+  const demo = !configurado;
+
+  // A biblioteca do Supabase só é baixada quando o portal está configurado,
+  // e sem travar a página: se o download falhar ou demorar, aparece um aviso.
+  // Versão travada + verificação de integridade (SRI): se o arquivo no CDN for
+  // alterado por alguém, o navegador se recusa a executá-lo.
+  // Para atualizar: troque a versão e o hash juntos (veja o guia de instalação).
+  const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
+  const SUPABASE_SRI = "sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=";
+  const carregarScript = (src, integridade = "", limiteMs = 15000) => new Promise((ok, falha) => {
+    const s = document.createElement("script");
+    const timer = setTimeout(() => falha(new Error("Tempo esgotado ao carregar o portal. Verifique sua internet e recarregue a página.")), limiteMs);
+    s.src = src;
+    if (integridade) { s.integrity = integridade; s.crossOrigin = "anonymous"; }
+    s.async = true;
+    s.onload = () => { clearTimeout(timer); ok(); };
+    s.onerror = () => { clearTimeout(timer); falha(new Error("Não foi possível carregar o portal. Verifique sua internet ou se algum bloqueador está impedindo a página.")); };
+    document.head.appendChild(s);
+  });
+
+  const criarCliente = async () => {
+    if (demo) return window.criarClienteDemo();
+    if (!window.supabase?.createClient) await carregarScript(SUPABASE_CDN, SUPABASE_SRI);
+    return window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+  };
+
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const fmtData = (v) => (v ? new Date(v).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
+  const fmtDataHora = (v) => (v ? new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
+  const relativo = (v) => {
+    if (!v) return "—";
+    const s = (Date.now() - new Date(v).getTime()) / 1000;
+    if (s < 60) return "agora";
+    if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+    if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
+    if (s < 86400 * 7) return `há ${Math.floor(s / 86400)} d`;
+    return fmtData(v);
+  };
+
+  let toastTimer;
+  const toast = (msg, tipo = "ok") => {
+    let el = document.querySelector(".toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+    }
+    el.className = `toast ${tipo}`;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+  };
+
+  // Mensagens de erro do Supabase em português simples
+  // Mensagens de erro para o usuário: nunca mostra detalhes técnicos do banco
+  // (nomes de tabelas, colunas, regras). Só passa adiante as mensagens que o
+  // próprio portal escreveu (em português) nas regras do banco.
+  const traduzErro = (e) => {
+    const m = String(e?.message || e || "");
+    const cod = String(e?.code || "");
+    if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+    if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
+    if (/row-level security|permission denied/i.test(m) || cod === "42501") return "Você não tem permissão para fazer isso.";
+    if (/JSON object requested|multiple \(or no\) rows|PGRST116/i.test(m)) return "Você não tem permissão para fazer isso ou o registro não existe mais.";
+    if (/Password should be at least|weak.?password/i.test(m)) return "Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.";
+    if (/pwned|leaked|compromised/i.test(m)) return "Essa senha aparece em vazamentos conhecidos na internet. Escolha outra.";
+    if (/same.*password|different from the old/i.test(m)) return "A nova senha precisa ser diferente da atual.";
+    if (/rate limit|too many/i.test(m) || cod === "429") return "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
+    if (/captcha/i.test(m)) return "Confirme que você não é um robô e tente de novo.";
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Sem conexão com o servidor. Verifique sua internet.";
+    if (cod === "23514" || /check constraint/i.test(m)) return "Algum campo está inválido ou grande demais. Revise e tente de novo.";
+    if (cod === "23505" || /duplicate key/i.test(m)) return "Esse registro já existe.";
+    if (cod === "23503" || /foreign key/i.test(m)) return "Esse item está ligado a outro registro e não pode ser alterado assim.";
+    if (cod === "22P02" || cod === "22007" || cod === "22008") return "Algum campo está num formato inválido.";
+    // Mensagens escritas pelo portal (regras do banco, demonstração): em português, sem termos técnicos.
+    if ((cod === "P0001" || !cod) && /[áéíóúâêôãõç]|^[A-ZÀ-Ú][a-zà-ú]+ /.test(m) && !/relation|column|constraint|violates|syntax|function|null value|schema/i.test(m)) return m;
+    return "Algo deu errado. Tente novamente; se continuar, fale com a InfoPrime.";
+  };
+
+  const faixaDemo = () => {
+    if (!demo) return;
+    const f = document.createElement("div");
+    f.className = "faixa-demo";
+    f.innerHTML = `<span><b>Modo demonstração:</b> dados fictícios, nada é enviado para servidor.${configurado ? "" : " O portal ainda não foi conectado ao Supabase."}</span>`;
+    document.body.prepend(f);
+    return f;
+  };
+
+  window.Portal = { cfg, configurado, demo, criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, faixaDemo };
+})();

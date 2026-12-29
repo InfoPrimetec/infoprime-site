@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Entrar | Portal do Cliente InfoPrime</title>
+<link rel="icon" type="image/x-icon" href="../assets/logos/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="portal.css?v=13">
+</head>
+<body>
+<div class="fundo" aria-hidden="true"><div class="luz l1"></div><div class="luz l2"></div></div>
+
+<main class="entrada">
+  <div class="cartao-entrada vidro">
+    <a class="logo-link" href="../index.html"><img class="logo" src="../assets/logos/logo-infoprime.png" alt="InfoPrime Tecnologia" width="168" height="38"></a>
+
+    <section id="tela-login">
+      <h1 class="titulo-centro">Entrar</h1>
+      <form id="form-login" novalidate>
+        <div id="msg-login" hidden></div>
+        <label class="campo">E-mail
+          <input type="email" id="email" autocomplete="username" required>
+        </label>
+        <label class="campo">Senha
+          <input type="password" id="senha" autocomplete="current-password" required>
+        </label>
+        <div id="captcha-login" class="captcha" hidden></div>
+        <button class="btn btn-luz" type="submit">Entrar</button>
+      </form>
+      <div class="links-entrada">
+        <button type="button" id="ir-esqueci">Esqueci minha senha</button>
+        <a href="../index.html">Voltar ao site</a>
+      </div>
+    </section>
+
+    <section id="tela-esqueci" hidden>
+      <h1>Esqueci minha senha</h1>
+      <p class="sub">Informe seu e-mail. Se ele tiver acesso ao portal, você recebe um link para criar uma nova senha.</p>
+      <form id="form-esqueci" novalidate>
+        <div id="msg-esqueci" hidden></div>
+        <label class="campo">E-mail
+          <input type="email" id="email-esqueci" autocomplete="username" required>
+        </label>
+        <div id="captcha-esqueci" class="captcha" hidden></div>
+        <button class="btn btn-luz" type="submit">Enviar link</button>
+      </form>
+      <div class="links-entrada">
+        <button type="button" id="voltar-login">Voltar para entrar</button>
+      </div>
+    </section>
+
+    <nav class="links-legais" aria-label="Ajuda e informações">
+      <a href="../index.html#perguntas-frequentes">Dúvidas frequentes</a>
+      <a href="termos.html">Termos de uso</a>
+      <a href="privacidade.html">Política de privacidade</a>
+      <a href="../contato.html">Contato</a>
+    </nav>
+  </div>
+</main>
+
+<script src="config.js?v=11"></script>
+<script src="demo.js?v=11"></script>
+<script src="comum.js?v=11"></script>
+<script src="entrar.js?v=11"></script>
+</body>
+</html>
