@@ -1,0 +1,1585 @@
+/* =========================================================
+   INFOPRIME — HOME V14
+   Seções exclusivas da index.html. Tokens, cabeçalho, rodapé,
+   botões e revelação ficam no base.css (todas as páginas).
+   Referência de motion: emilkowalski/skills.
+   ========================================================= */
+
+/* ---------- Seções: estrutura comum ---------- */
+
+.h-secao {
+    position: relative;
+    padding-block: var(--secao);
+    border-top: 1px solid var(--h-line);
+}
+
+.h-secao h2,
+.h-final h2 {
+    margin: 0;
+    font-size: clamp(2.1rem, 1.25rem + 3vw, 4rem);
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.038em;
+    text-wrap: balance;
+}
+
+.h-secao h2 em,
+.h-final h2 em {
+    font-size: 1.07em;
+    line-height: 0.9;
+}
+
+.h-cabecalho {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: end;
+    margin-bottom: clamp(48px, 6vw, 88px);
+}
+
+.h-cabecalho .h-eyebrow {
+    grid-column: 1 / -1;
+}
+
+.h-cabecalho h2 {
+    grid-column: 1 / span 8;
+}
+
+.h-cabecalho__lateral {
+    grid-column: 9 / -1;
+    display: grid;
+    justify-items: start;
+    gap: 20px;
+    padding-bottom: 0.35em;
+}
+
+.h-cabecalho__lateral p {
+    max-width: 40ch;
+    color: var(--h-text-2);
+    text-wrap: pretty;
+}
+
+/* ---------- Hero ----------
+   A foto é o fundo da seção: ocupa a direita, se dissolve no fundo
+   à esquerda e embaixo (máscara), e o texto fica por cima. */
+
+.h-hero {
+    position: relative;
+    min-height: min(100svh, 1040px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: clamp(124px, 13vw, 168px);
+    padding-bottom: clamp(132px, 13vw, 176px);
+    overflow: clip;
+    isolation: isolate;
+}
+
+.h-hero__conteudo {
+    position: relative;
+    z-index: 2;
+}
+
+/* Linhas de grade alinhadas ao container, por cima da foto. Estático. */
+.h-hero__fundo {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.h-hero__fundo::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: min(1280px, calc(100% - 2 * var(--gutter)));
+    transform: translateX(-50%);
+    background:
+        linear-gradient(to right, var(--h-line) 1px, transparent 1px) 0 0 / calc(100% / 6) 100%,
+        linear-gradient(to left, var(--h-line) 1px, transparent 1px) 100% 0 / 1px 100% no-repeat;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 70%);
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 70%);
+    opacity: 0.55;
+}
+
+/* --- Foto de fundo --- */
+
+.h-hero__midia {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    margin: 0;
+}
+
+.h-hero__quadro {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: -8%;
+    width: min(80%, 1560px);
+    background: var(--h-bg);
+    /* Duas máscaras cruzadas: some à esquerda e embaixo, sem borda visível. */
+    -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 20%, rgba(0, 0, 0, 0.8) 42%, #000 60%),
+        linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.75) 12%, #000 24%, #000 58%, transparent 92%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 20%, rgba(0, 0, 0, 0.8) 42%, #000 60%),
+        linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.75) 12%, #000 24%, #000 58%, transparent 92%);
+    mask-composite: intersect;
+}
+
+.h-hero__quadro img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 78% 30%;
+    opacity: 0;
+    transform: scale(1.08);
+    /* Ken Burns lento: a foto ativa assenta durante todo o tempo em tela. */
+    transition: opacity 1200ms ease, transform 9000ms var(--ease-out);
+}
+
+.h-hero__quadro img.ativo {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* Véu sobre a foto: garante leitura do título onde ele cruza a imagem. */
+.h-hero__midia::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, var(--h-bg) 0%, color-mix(in srgb, var(--h-bg) 55%, transparent) 34%, transparent 62%),
+        linear-gradient(0deg, var(--h-bg) 0%, transparent 34%);
+}
+
+html[data-theme="light"] .h-hero__midia::after {
+    background:
+        linear-gradient(90deg, var(--h-bg) 0%, color-mix(in srgb, var(--h-bg) 88%, transparent) 40%, color-mix(in srgb, var(--h-bg) 20%, transparent) 70%, transparent 85%),
+        linear-gradient(0deg, var(--h-bg) 0%, transparent 38%);
+}
+
+html[data-theme="light"] .h-hero__quadro img {
+    filter: saturate(0.9) brightness(1.08);
+}
+
+/* Legenda e progresso: alinhados ao container, na base da foto. */
+.h-hero__rodape {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: clamp(32px, 4.5vw, 56px);
+    z-index: 3;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 28px;
+    pointer-events: none;
+}
+
+.h-hero__rodape > * {
+    pointer-events: auto;
+}
+
+.h-hero__titulo {
+    max-width: 10.5em;
+    margin: 0 0 clamp(28px, 3.5vw, 44px);
+    font-size: clamp(2.75rem, 1rem + 5vw, 6rem);
+    font-weight: 500;
+    line-height: 0.96;
+    letter-spacing: -0.048em;
+    text-wrap: balance;
+}
+
+/* Máscara por palavra: cada palavra sobe de dentro da própria linha. */
+.h-hero__titulo .w {
+    display: inline-block;
+    overflow: clip;
+    vertical-align: top;
+    padding: 0 0.04em 0.12em;
+    margin: 0 -0.04em -0.12em;
+}
+
+.h-hero__titulo .w > span {
+    display: inline-block;
+}
+
+.h-hero__titulo em {
+    font-size: 1.1em;
+    letter-spacing: -0.02em;
+    line-height: 0.85;
+    padding-right: 0.08em;
+}
+
+.h-hero__titulo em > span {
+    color: transparent;
+    background: linear-gradient(100deg, var(--h-accent) 10%, var(--h-accent-2) 95%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    padding-right: 0.04em;
+}
+
+.h-hero__texto {
+    max-width: 620px;
+}
+
+.h-hero__lead {
+    max-width: 40ch;
+    margin: 0 0 32px;
+    font-size: clamp(1.05rem, 0.95rem + 0.3vw, 1.2rem);
+    line-height: 1.55;
+    color: var(--h-text-2);
+    text-wrap: pretty;
+}
+
+.h-hero__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.h-hero__fatos {
+    margin-top: clamp(40px, 5vw, 64px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.h-hero__fatos > div {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding-top: 14px;
+    border-top: 1px solid var(--h-line-2);
+}
+
+.h-hero__fatos dt {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--h-text);
+}
+
+.h-hero__fatos dd {
+    font-size: 0.8125rem;
+    color: var(--h-text-3);
+}
+
+.h-hero__progresso {
+    display: flex;
+    gap: 4px;
+    padding-bottom: 2px;
+}
+
+.h-hero__progresso button {
+    width: 40px;
+    height: 24px;
+    padding: 0 2px;
+    display: grid;
+    align-items: center;
+    cursor: pointer;
+}
+
+.h-hero__progresso button > span {
+    position: relative;
+    display: block;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--h-text) 25%, transparent);
+}
+
+.h-hero__progresso button > span::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--h-text);
+    transform: scaleX(0);
+    transform-origin: left center;
+}
+
+/* Movimento constante → linear. Pausa via play-state, sem timers. */
+.h-hero__progresso button.ativo > span::after {
+    animation: h-progresso var(--h-duracao, 7000ms) linear forwards;
+}
+
+.h-hero__midia.pausado .h-hero__progresso button.ativo > span::after {
+    animation-play-state: paused;
+}
+
+@keyframes h-progresso {
+    to { transform: scaleX(1); }
+}
+
+/* ---------- Entrada do hero (CSS puro, roda uma vez) ----------
+   Lead: título, palavra a palavra (0–290ms de atraso, intervalos decrescentes).
+   Suporte: a foto surge do fundo enquanto assenta; texto e botões.
+   Decoração: fatos, legenda e progresso — apenas opacidade. */
+
+.h-hero__titulo .w > span {
+    animation: h-subir 1000ms var(--ease-out) both;
+    animation-delay: calc(var(--d, 0ms) + 80ms);
+}
+
+.h-hero__midia {
+    animation: h-fade 1600ms ease 120ms both;
+}
+
+/* "backwards": depois da entrada, a foto volta a obedecer o Ken Burns. */
+.h-hero__quadro img:first-child {
+    animation: h-assentar 2400ms var(--ease-out) 120ms backwards;
+}
+
+.h-hero__lead { animation: h-surgir 800ms var(--ease-out) 380ms both; }
+.h-hero__acoes { animation: h-surgir 800ms var(--ease-out) 460ms both; }
+.h-hero__fatos { animation: h-fade 900ms ease 650ms both; }
+.h-hero__rodape { animation: h-fade 700ms ease 950ms both; }
+
+@keyframes h-subir {
+    from { transform: translateY(108%); }
+    to { transform: translateY(0); }
+}
+
+@keyframes h-assentar {
+    from { transform: scale(1.16); }
+    to { transform: scale(1); }
+}
+
+/* ---------- Pilares ---------- */
+
+.h-pilares {
+    border-top: 1px solid var(--h-line);
+}
+
+.h-pilares__grade {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.h-pilares article {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: clamp(32px, 4vw, 48px) clamp(20px, 2.6vw, 36px);
+    border-left: 1px solid var(--h-line);
+}
+
+.h-pilares article:first-child {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.h-pilares strong {
+    margin-top: 8px;
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--h-text);
+}
+
+.h-pilares p {
+    max-width: 36ch;
+    font-size: 0.9375rem;
+    color: var(--h-text-2);
+}
+
+/* ---------- Soluções: índice editorial ---------- */
+
+.h-servicos {
+    list-style: none;
+    border-top: 1px solid var(--h-line-2);
+}
+
+.h-servicos > li {
+    border-bottom: 1px solid var(--h-line-2);
+}
+
+.h-servico {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 5fr) minmax(0, 4.4fr) minmax(0, 1.8fr) 46px;
+    align-items: center;
+    gap: 24px;
+    padding: 30px 0;
+}
+
+.h-servico::before {
+    content: "";
+    position: absolute;
+    inset: 0 -20px;
+    z-index: -1;
+    border-radius: 14px;
+    background: var(--h-surface);
+    opacity: 0;
+    transform: scaleY(0.9);
+    transition: opacity 220ms ease, transform 320ms var(--ease-out);
+}
+
+.h-servico__num {
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--h-text-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.h-servico__titulo {
+    font-size: clamp(1.35rem, 0.95rem + 1.1vw, 2rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.032em;
+    color: var(--h-text);
+    transition: transform 320ms var(--ease-out);
+}
+
+.h-servico__desc {
+    max-width: 46ch;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--h-text-2);
+}
+
+.h-servico__cat {
+    font-family: var(--f-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--h-text-3);
+}
+
+.h-servico__seta {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    color: var(--h-text-2);
+    border: 1px solid var(--h-line-2);
+    border-radius: 50%;
+    transition:
+        background-color 200ms ease,
+        border-color 200ms ease,
+        color 200ms ease,
+        transform 320ms var(--ease-out);
+}
+
+.h-servico:focus-visible::before {
+    opacity: 1;
+    transform: scaleY(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .h-servico:hover::before {
+        opacity: 1;
+        transform: scaleY(1);
+    }
+
+    .h-servico:hover .h-servico__titulo {
+        transform: translateX(6px);
+    }
+
+    .h-servico:hover .h-servico__seta {
+        color: #fff;
+        background: var(--h-accent);
+        border-color: var(--h-accent);
+        transform: rotate(45deg);
+    }
+}
+
+/* Prévia da foto que segue o cursor (criada pelo script, só com mouse).
+   Entra com escala 0.92 → 1 (nunca de 0) e sai mais rápido do que entra. */
+.h-servicos {
+    position: relative;
+}
+
+.h-previa {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: clamp(220px, 19vw, 300px);
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 14px;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.92;
+    box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    transition: opacity 160ms ease, scale 200ms var(--ease-out);
+}
+
+.h-previa.visivel {
+    opacity: 1;
+    scale: 1;
+    transition: opacity 240ms ease, scale 340ms var(--ease-out);
+}
+
+.h-previa img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 72% center;
+    opacity: 0;
+    transition: opacity 260ms ease;
+}
+
+.h-previa img.ativo {
+    opacity: 1;
+}
+
+/* ---------- Formas de atendimento ---------- */
+
+.h-formatos {
+    background: var(--h-bg-2);
+}
+
+.h-formatos__grade {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--h-line-2);
+    border-radius: var(--raio);
+    background: var(--h-bg);
+}
+
+.h-formatos__grade article {
+    padding: clamp(26px, 3vw, 44px);
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--h-line-2);
+}
+
+.h-formatos__grade article:first-child {
+    border-left: 0;
+}
+
+.h-formatos__topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 28px;
+}
+
+/* --- Mini diagrama de cada formato --- */
+
+.h-formatos__visual {
+    position: relative;
+    height: 132px;
+    margin-bottom: 32px;
+    border-radius: 14px;
+    background:
+        radial-gradient(circle at 1px 1px, var(--h-line-2) 1px, transparent 0) 0 0 / 16px 16px,
+        color-mix(in srgb, var(--h-surface) 60%, transparent);
+    border: 1px solid var(--h-line);
+    overflow: hidden;
+}
+
+/* 01 — radar: anéis saem do ponto, um após o outro. */
+.ping-nucleo,
+.ping-anel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 50%;
+}
+
+.ping-nucleo {
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    background: var(--h-accent);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--h-accent) 18%, transparent), 0 0 24px var(--h-accent);
+}
+
+.ping-anel {
+    width: 150px;
+    height: 150px;
+    margin: -75px 0 0 -75px;
+    border: 1px solid var(--h-accent);
+    opacity: 0;
+    transform: scale(0.1);
+}
+
+.rodando .ping-anel {
+    animation: h-ping 3.6s var(--ease-out) infinite;
+}
+
+.rodando .ping-anel:nth-child(2) { animation-delay: 1.2s; }
+.rodando .ping-anel:nth-child(3) { animation-delay: 2.4s; }
+
+@keyframes h-ping {
+    0% { opacity: 0.8; transform: scale(0.1); }
+    100% { opacity: 0; transform: scale(1); }
+}
+
+.ping-rotulo {
+    position: absolute;
+    left: 14px;
+    bottom: 10px;
+    font-size: 0.625rem;
+}
+
+/* 02 — trilho: a linha se preenche e cada marco acende quando é alcançado. */
+.trilho {
+    position: absolute;
+    top: 44%;
+    left: 28px;
+    right: 28px;
+    height: 1px;
+    background: var(--h-line-2);
+}
+
+.trilho__fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--h-accent), var(--h-accent-2));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 1700ms var(--ease-in-out) 300ms;
+}
+
+.marco {
+    position: absolute;
+    top: 0;
+    left: var(--p);
+}
+
+.marco::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--h-bg);
+    border: 1px solid var(--h-line-2);
+    transition: background-color 300ms ease var(--t), border-color 300ms ease var(--t), box-shadow 300ms ease var(--t);
+}
+
+.marco b {
+    position: absolute;
+    top: 16px;
+    left: 0;
+    transform: translateX(-50%);
+    font-size: 0.625rem;
+    font-weight: 400;
+    white-space: nowrap;
+    transition: color 300ms ease var(--t);
+}
+
+.revelado .trilho__fill {
+    transform: scaleX(1);
+}
+
+.revelado .marco::before {
+    background: var(--h-accent);
+    border-color: var(--h-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--h-accent) 18%, transparent), 0 0 16px var(--h-accent);
+}
+
+.revelado .marco b {
+    color: var(--h-text-2);
+}
+
+/* 03 — agenda: quatro semanas; as visitas da rotina acendem em sequência. */
+.h-visual-agenda {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    align-content: center;
+    gap: 6px;
+    padding: 0 22px;
+}
+
+.h-visual-agenda i {
+    height: 18px;
+    border-radius: 4px;
+    background: var(--h-line);
+    border: 1px solid var(--h-line);
+}
+
+.h-visual-agenda i.m {
+    transition: background-color 400ms ease calc(400ms + var(--i) * 160ms), box-shadow 400ms ease calc(400ms + var(--i) * 160ms), border-color 400ms ease calc(400ms + var(--i) * 160ms);
+}
+
+.revelado .h-visual-agenda i.m {
+    background: var(--h-accent);
+    border-color: var(--h-accent);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--h-accent) 55%, transparent);
+}
+
+.h-formatos__grade p {
+    margin-bottom: 0;
+}
+
+.h-formatos__grade h3 {
+    margin-bottom: 12px;
+    font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+}
+
+.h-formatos__grade p {
+    max-width: 38ch;
+    font-size: 0.9375rem;
+    color: var(--h-text-2);
+}
+
+/* ---------- Como trabalhamos ---------- */
+
+.h-processo__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+}
+
+.h-processo__fixo {
+    grid-column: 1 / span 5;
+    position: sticky;
+    top: 120px;
+}
+
+.h-processo__fixo h2 {
+    font-size: clamp(2rem, 1.2rem + 2.3vw, 3.4rem);
+}
+
+.h-processo__fixo h2 em {
+    color: var(--h-text-2);
+}
+
+.h-processo__fixo > p:not(.h-eyebrow) {
+    max-width: 42ch;
+    margin-top: 28px;
+    color: var(--h-text-2);
+    text-wrap: pretty;
+}
+
+.h-etapas {
+    grid-column: 7 / -1;
+    position: relative;
+    padding-left: 44px;
+}
+
+.h-etapas ol {
+    list-style: none;
+}
+
+.h-etapas__trilho {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 0;
+    width: 1px;
+    background: var(--h-line-2);
+}
+
+.h-etapas__preenchimento {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--h-accent), var(--h-accent-2));
+    transform: scaleY(0);
+    transform-origin: top center;
+    transition: transform 700ms var(--ease-out);
+}
+
+.h-etapa {
+    position: relative;
+    padding: 6px 0 clamp(48px, 7vw, 96px);
+}
+
+.h-etapa:last-child {
+    padding-bottom: 6px;
+}
+
+.h-etapa::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: -48px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--h-bg);
+    border: 1px solid var(--h-line-2);
+    transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+}
+
+.h-etapa.ativa::before {
+    background: var(--h-accent);
+    border-color: var(--h-accent);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--h-accent) 20%, transparent);
+}
+
+.h-etapa h3 {
+    margin: 12px 0 10px;
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    transition: color 400ms ease;
+}
+
+.js .h-etapa:not(.ativa) h3 {
+    color: var(--h-text-3);
+}
+
+.h-etapa p {
+    max-width: 44ch;
+    color: var(--h-text-2);
+}
+
+/* ---------- Avaliação inicial ---------- */
+
+.h-diagnostico {
+    background: var(--h-bg-2);
+}
+
+.h-diagnostico__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: center;
+}
+
+.h-diagnostico__texto {
+    grid-column: 1 / span 5;
+}
+
+.h-diagnostico__texto > p:not(.h-eyebrow) {
+    max-width: 40ch;
+    margin: 28px 0 36px;
+    color: var(--h-text-2);
+}
+
+.h-relatorio {
+    grid-column: 7 / -1;
+    overflow: hidden;
+    background: var(--h-surface);
+    border: 1px solid var(--h-line-2);
+    border-radius: var(--raio);
+    box-shadow: var(--h-sombra);
+}
+
+.h-relatorio__topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    font-family: var(--f-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--h-text-3);
+    border-bottom: 1px solid var(--h-line);
+}
+
+.h-relatorio__topo span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--h-text-2);
+}
+
+.h-relatorio__topo span:first-child::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--h-accent);
+}
+
+.h-relatorio__itens {
+    list-style: none;
+}
+
+.h-relatorio__itens li {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 26px;
+    align-items: start;
+    gap: 16px;
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--h-line);
+}
+
+.h-relatorio__itens li:last-child {
+    border-bottom: 0;
+}
+
+.h-relatorio__itens .h-mono {
+    padding-top: 4px;
+}
+
+.h-relatorio__itens strong {
+    font-size: 1.0625rem;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    color: var(--h-text);
+}
+
+.h-relatorio__itens p {
+    margin-top: 2px;
+    font-size: 0.9375rem;
+    color: var(--h-text-2);
+}
+
+.h-check {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    color: var(--h-accent);
+    background: color-mix(in srgb, var(--h-accent) 14%, transparent);
+    border-radius: 50%;
+}
+
+/* ---------- Público ---------- */
+
+.h-publico__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: center;
+}
+
+.h-publico__texto {
+    grid-column: 1 / span 5;
+}
+
+.h-publico__texto > p:not(.h-eyebrow) {
+    max-width: 44ch;
+    margin-top: 28px;
+    color: var(--h-text-2);
+}
+
+.h-lista {
+    margin: 32px 0 40px;
+    list-style: none;
+    border-top: 1px solid var(--h-line);
+}
+
+.h-lista li {
+    position: relative;
+    padding: 14px 0 14px 30px;
+    font-size: 0.9875rem;
+    color: var(--h-text);
+    border-bottom: 1px solid var(--h-line);
+}
+
+.h-lista li::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    width: 14px;
+    height: 1px;
+    background: var(--h-accent);
+}
+
+/* Foto de fundo (.h-foto em base.css) à direita; texto e nota por cima. */
+.h-publico {
+    min-height: min(92vh, 900px);
+    display: flex;
+    align-items: center;
+}
+
+.h-publico > .container {
+    width: min(1280px, calc(100% - 2 * var(--gutter)));
+}
+
+.h-publico .h-foto__nota {
+    grid-column: 9 / -1;
+    align-self: end;
+    justify-self: end;
+}
+
+/* ---------- História ---------- */
+
+.h-historia__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+}
+
+.h-historia__grade h2 {
+    grid-column: 1 / span 7;
+}
+
+.h-historia__texto {
+    grid-column: 9 / -1;
+    padding-top: 0.5em;
+}
+
+.h-historia__texto p {
+    margin-bottom: 18px;
+    color: var(--h-text-2);
+    text-wrap: pretty;
+}
+
+.h-historia__texto strong {
+    font-weight: 500;
+    color: var(--h-text);
+}
+
+.h-historia__texto .h-link {
+    margin-top: 10px;
+}
+
+.h-citacao {
+    margin-top: clamp(72px, 10vw, 140px);
+    padding-top: clamp(32px, 4vw, 48px);
+    font-family: var(--f-serif);
+    font-size: clamp(1.9rem, 1rem + 3.1vw, 4rem);
+    line-height: 1.08;
+    letter-spacing: -0.018em;
+    color: var(--h-text);
+    border-top: 1px solid var(--h-line);
+    text-wrap: balance;
+}
+
+.h-citacao span {
+    color: var(--h-text-3);
+}
+
+/* ---------- Fundos sutis (estáticos) ----------
+   Avaliação: grade quadriculada + brilho atrás do relatório.
+   Dúvidas: malha de pontos + brilho atrás do título. */
+
+.h-diagnostico,
+.h-faq {
+    isolation: isolate;
+    overflow: clip;
+}
+
+.h-diagnostico::before,
+.h-faq::before,
+.h-diagnostico::after,
+.h-faq::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.h-diagnostico::before {
+    background:
+        linear-gradient(to right, var(--h-line-2) 1px, transparent 1px) 0 0 / 56px 56px,
+        linear-gradient(to bottom, var(--h-line-2) 1px, transparent 1px) 0 0 / 56px 56px;
+    -webkit-mask-image: radial-gradient(45% 75% at 74% 50%, #000 10%, transparent 75%);
+    mask-image: radial-gradient(45% 75% at 74% 50%, #000 10%, transparent 75%);
+}
+
+.h-diagnostico::after {
+    background: radial-gradient(32% 45% at 74% 50%, var(--h-glow), transparent 70%);
+}
+
+.h-faq::before {
+    background: radial-gradient(circle at 1.5px 1.5px, color-mix(in srgb, var(--h-text) 22%, transparent) 1.2px, transparent 0) 0 0 / 22px 22px;
+    -webkit-mask-image: radial-gradient(50% 70% at 18% 40%, #000 10%, transparent 75%);
+    mask-image: radial-gradient(50% 70% at 18% 40%, #000 10%, transparent 75%);
+}
+
+.h-faq::after {
+    background: radial-gradient(35% 50% at 12% 30%, var(--h-glow), transparent 70%);
+}
+
+/* ---------- Dúvidas frequentes ---------- */
+
+.h-faq__grade {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+}
+
+.h-faq__cabecalho {
+    grid-column: 1 / span 4;
+    position: sticky;
+    top: 120px;
+}
+
+.h-faq__cabecalho h2 {
+    font-size: clamp(2rem, 1.2rem + 2.3vw, 3.4rem);
+}
+
+.h-faq__cabecalho > p:not(.h-eyebrow) {
+    max-width: 34ch;
+    margin: 24px 0 28px;
+    color: var(--h-text-2);
+}
+
+.h-faq__lista {
+    grid-column: 6 / -1;
+    border-top: 1px solid var(--h-line-2);
+}
+
+.h-faq__item {
+    position: relative;
+    border-bottom: 1px solid var(--h-line-2);
+}
+
+.h-faq__item summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    padding: 26px 4px;
+    font-size: clamp(1.1rem, 0.95rem + 0.5vw, 1.375rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--h-text);
+    cursor: pointer;
+    list-style: none;
+}
+
+.h-faq__item summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Ícone + que vira ×: duas barras, a vertical gira 90°. */
+.h-faq__icone {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border: 1px solid var(--h-line-2);
+    border-radius: 50%;
+    transition: transform 260ms var(--ease-out), border-color 200ms ease, background-color 200ms ease;
+}
+
+.h-faq__icone::before,
+.h-faq__icone::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 11px;
+    height: 1.5px;
+    margin: -0.75px 0 0 -5.5px;
+    background: var(--h-text);
+    border-radius: 1px;
+}
+
+.h-faq__icone::after {
+    transform: rotate(90deg);
+}
+
+.h-faq__item[open] .h-faq__icone {
+    transform: rotate(45deg);
+    background: var(--h-accent);
+    border-color: var(--h-accent);
+}
+
+.h-faq__item[open] .h-faq__icone::before,
+.h-faq__item[open] .h-faq__icone::after {
+    background: #fff;
+}
+
+.h-faq__resposta p {
+    max-width: 58ch;
+    padding: 0 56px 28px 4px;
+    color: var(--h-text-2);
+    text-wrap: pretty;
+}
+
+.h-faq__resposta a {
+    color: var(--h-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Abertura com altura animada onde o navegador permite (Chrome/Edge recentes);
+   nos demais, abre na hora — sem quebrar nada. */
+@supports (interpolate-size: allow-keywords) {
+    .h-faq__item {
+        interpolate-size: allow-keywords;
+    }
+
+    .h-faq__item::details-content {
+        height: 0;
+        overflow: clip;
+        opacity: 0;
+        transition: height 320ms var(--ease-out), opacity 240ms ease, content-visibility 320ms allow-discrete;
+    }
+
+    .h-faq__item[open]::details-content {
+        height: auto;
+        opacity: 1;
+    }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .h-faq__item summary:hover .h-faq__icone {
+        border-color: var(--h-text-3);
+    }
+}
+
+@media (max-width: 960px) {
+    .h-faq__cabecalho,
+    .h-faq__lista {
+        grid-column: 1 / -1;
+    }
+
+    .h-faq__cabecalho {
+        position: static;
+        margin-bottom: 24px;
+    }
+
+    .h-faq__resposta p {
+        padding-right: 8px;
+    }
+}
+
+/* ---------- CTA final (sempre escuro, nos dois temas) ---------- */
+
+.h-final {
+    --h-text: #eef2f8;
+    --h-text-2: #a3aec0;
+    --h-text-3: #6f7b92;
+    --h-line: rgba(160, 180, 220, 0.12);
+    --h-line-2: rgba(160, 180, 220, 0.2);
+    --h-accent: #3d8bff;
+    --h-accent-2: #6cc6ff;
+
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding-block: clamp(104px, 13vw, 184px);
+    color: var(--h-text);
+    background: #04070d;
+    text-align: center;
+}
+
+.h-final__fundo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(50% 55% at 50% 0%, rgba(61, 139, 255, 0.26), transparent 70%),
+        radial-gradient(35% 35% at 50% 100%, rgba(108, 198, 255, 0.08), transparent 70%);
+}
+
+/* Linhas de circuito animadas (geradas pelo script, ver base.css): abertas nas
+   laterais e apagadas no centro, para não competir com o título e o botão. */
+.h-final .h-circuito {
+    -webkit-mask-image:
+        radial-gradient(75% 80% at 50% 55%, #000 30%, transparent 80%);
+    mask-image:
+        radial-gradient(75% 80% at 50% 55%, #000 30%, transparent 80%);
+}
+
+.h-final .h-circuito svg {
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.55) 38%, rgba(0, 0, 0, 0.55) 62%, #000 100%);
+    mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.55) 38%, rgba(0, 0, 0, 0.55) 62%, #000 100%);
+}
+
+.h-final .h-circuito__trilha,
+.h-final .h-circuito__no {
+    stroke: rgba(150, 180, 230, 0.26);
+}
+
+.h-final .h-circuito__pulso {
+    opacity: 1;
+    stroke-width: 2;
+}
+
+.h-final__fundo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+        linear-gradient(to right, rgba(160, 180, 220, 0.07) 1px, transparent 1px) 50% 0 / 72px 72px,
+        linear-gradient(to bottom, rgba(160, 180, 220, 0.07) 1px, transparent 1px) 0 0 / 72px 72px;
+    -webkit-mask-image: radial-gradient(60% 55% at 50% 20%, #000, transparent 75%);
+    mask-image: radial-gradient(60% 55% at 50% 20%, #000, transparent 75%);
+}
+
+.h-final .h-eyebrow {
+    justify-content: center;
+}
+
+.h-final h2 {
+    max-width: 15ch;
+    margin-inline: auto;
+    font-size: clamp(2.4rem, 1.1rem + 4.6vw, 5.75rem);
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+}
+
+.h-final h2 em {
+    color: var(--h-accent-2);
+}
+
+.h-final__lead {
+    max-width: 52ch;
+    margin: 40px auto 44px;
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem);
+    color: var(--h-text-2);
+    text-wrap: pretty;
+}
+
+.h-final__acoes {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 1100px) {
+    .h-servico {
+        grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr) 46px;
+    }
+
+    .h-servico__cat {
+        display: none;
+    }
+}
+
+@media (max-width: 960px) {
+    .h-cabecalho h2,
+    .h-cabecalho__lateral {
+        grid-column: 1 / -1;
+    }
+
+    .h-cabecalho__lateral {
+        margin-top: 24px;
+    }
+
+    /* Hero no celular: a foto ocupa o topo e se dissolve para baixo;
+       o texto começa sobre a parte já esmaecida. */
+    .h-hero {
+        min-height: 0;
+        justify-content: flex-start;
+        padding-top: calc(68px + clamp(180px, 34vh, 300px));
+        padding-bottom: 56px;
+    }
+
+    .h-hero__quadro {
+        left: 0;
+        width: auto;
+        bottom: auto;
+        height: calc(68px + clamp(300px, 56vh, 520px));
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+    }
+
+    .h-hero__quadro img {
+        object-position: 70% 30%;
+    }
+
+    .h-hero__midia::after,
+    html[data-theme="light"] .h-hero__midia::after {
+        background: linear-gradient(0deg, var(--h-bg) 0%, var(--h-bg) calc(100% - clamp(300px, 56vh, 520px) - 68px), color-mix(in srgb, var(--h-bg) 70%, transparent) calc(100% - clamp(160px, 28vh, 280px) - 68px), transparent 100%);
+    }
+
+    /* Só o progresso fica, no canto superior da foto. */
+    .h-hero__rodape {
+        top: calc(68px + 16px);
+        bottom: auto;
+    }
+
+    .h-hero__fatos {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .h-hero__fatos > div {
+        padding: 14px 0;
+    }
+
+    .h-pilares__grade,
+    .h-formatos__grade {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .h-pilares article,
+    .h-pilares article:first-child {
+        padding: 28px 0;
+        border-left: 0;
+        border-top: 1px solid var(--h-line);
+    }
+
+    .h-pilares article:first-child {
+        border-top: 0;
+    }
+
+    .h-formatos__grade article {
+        min-height: 0;
+        border-left: 0;
+        border-top: 1px solid var(--h-line-2);
+    }
+
+    .h-formatos__grade article:first-child {
+        border-top: 0;
+    }
+
+    .h-formatos__topo {
+        padding-bottom: 40px;
+    }
+
+    .h-processo__fixo,
+    .h-etapas,
+    .h-diagnostico__texto,
+    .h-relatorio,
+    .h-publico__texto,
+    .h-publico .h-foto__nota,
+    .h-historia__grade h2,
+    .h-historia__texto {
+        grid-column: 1 / -1;
+    }
+
+    .h-publico {
+        min-height: 0;
+        display: block;
+    }
+
+    .h-publico .h-foto__nota {
+        justify-self: start;
+    }
+
+    .h-processo__fixo {
+        position: static;
+        margin-bottom: 40px;
+    }
+
+    .h-relatorio {
+        margin-top: 32px;
+    }
+
+    .h-historia__texto {
+        padding-top: 16px;
+    }
+}
+
+@media (max-width: 720px) {
+    .h-servico {
+        grid-template-columns: 32px minmax(0, 1fr) 40px;
+        grid-template-areas:
+            "num titulo seta"
+            ".   desc   seta";
+        column-gap: 14px;
+        row-gap: 8px;
+        padding: 24px 0;
+    }
+
+    .h-servico__num { grid-area: num; align-self: start; padding-top: 6px; }
+    .h-servico__titulo { grid-area: titulo; }
+    .h-servico__desc { grid-area: desc; font-size: 0.9rem; }
+    .h-servico__seta { grid-area: seta; width: 40px; height: 40px; }
+    .h-servico::before { inset: 0 -12px; }
+}
+
+@media (max-width: 640px) {
+    .h-hero__acoes {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .h-hero__acoes .h-botao {
+        justify-content: space-between;
+    }
+
+    .h-hero__acoes .h-botao--fantasma {
+        justify-content: center;
+    }
+
+    .h-relatorio__itens li {
+        grid-template-columns: 28px minmax(0, 1fr) 24px;
+        gap: 12px;
+        padding: 18px;
+    }
+
+    .h-relatorio__topo {
+        padding: 14px 18px;
+    }
+
+    .h-final .h-botao--grande {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+}
+
+/* ---------- Movimento reduzido ----------
+   Reduzir, não zerar: mantém fades e cores, remove deslocamentos,
+   atrasos e a troca automática de imagens. */
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .h-hero__titulo .w > span,
+    .h-hero__midia,
+    .h-hero__lead,
+    .h-hero__acoes,
+    .h-hero__fatos,
+    .h-hero__rodape {
+        animation: h-fade 500ms ease both;
+        animation-delay: 0ms;
+    }
+
+    .h-hero__quadro img,
+    .h-hero__quadro img:first-child {
+        animation: none;
+        transform: none;
+        transition: opacity 400ms ease;
+    }
+
+    .h-previa {
+        display: none;
+    }
+
+    .h-faq__item::details-content,
+    .h-faq__icone {
+        transition: none;
+    }
+
+    /* Formatos: diagramas já no estado final, sem radar em laço. */
+    .rodando .ping-anel {
+        animation: none;
+    }
+
+    .ping-anel:nth-child(2) {
+        opacity: 0.35;
+        transform: scale(0.55);
+    }
+
+    .trilho__fill,
+    .marco::before,
+    .marco b,
+    .h-visual-agenda i.m {
+        transition: none;
+    }
+
+    .h-hero__progresso button.ativo > span::after {
+        animation: none;
+        transform: scaleX(1);
+    }
+
+    .h-etapas__preenchimento {
+        transition: none;
+    }
+
+    .h-servico:hover .h-servico__titulo,
+    .h-servico:hover .h-servico__seta {
+        transform: none;
+    }
+
+}
