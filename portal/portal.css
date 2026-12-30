@@ -504,6 +504,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .chave-mfa code { font-family: var(--mono); color: var(--ink); word-break: break-all; background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px; }
 #codigo-mfa { font-family: var(--mono); font-size: 1.4rem; letter-spacing: .4em; text-align: center; }
 .dica-mfa { margin: 14px 0 0; font-size: .82rem; }
+.confiar { margin: 0 0 16px; }
 
 
 /* =========================================================

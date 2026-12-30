@@ -144,7 +144,7 @@
         </main>
       </div>`;
     document.getElementById("sair").addEventListener("click", async () => {
-      await sb.auth.signOut();
+      await sair();
       location.replace("entrar.html");
     });
   };
@@ -156,13 +156,13 @@
   };
 
   // ---------------------------------------------------------------- janela
-  const abrirJanela = (titulo, corpo) => {
+  const abrirJanela = (titulo, corpo, aoFechar) => {
     const fundo = document.createElement("div");
     fundo.className = "janela-fundo";
     fundo.innerHTML = `<div class="janela vidro" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
       <div class="janela-topo"><h2>${esc(titulo)}</h2><button class="fechar" type="button" aria-label="Fechar">×</button></div>
       <div class="janela-corpo">${corpo}</div></div>`;
-    const fechar = () => { fundo.remove(); document.removeEventListener("keydown", esc_); };
+    const fechar = () => { fundo.remove(); document.removeEventListener("keydown", esc_); aoFechar?.(); };
     const esc_ = (e) => { if (e.key === "Escape") fechar(); };
     fundo.addEventListener("click", (e) => { if (e.target === fundo) fechar(); });
     fundo.querySelector(".fechar").addEventListener("click", fechar);
@@ -2138,7 +2138,9 @@
     };
     ["f-busca", "f-sit", "f-empresa"].forEach((id) => document.getElementById(id)?.addEventListener("input", desenhar));
     if (params.get("sit")) document.getElementById("f-sit").value = params.get("sit");
-    document.getElementById("convidar").addEventListener("click", () => janelaConvite(empresas, params.get("empresa") || ""));
+    document.getElementById("convidar").addEventListener("click", async () => {
+      if (await confirmarCodigo("Para convidar alguém, confirme com o código do celular.")) janelaConvite(empresas, params.get("empresa") || "");
+    });
     desenhar();
   };
 
@@ -2297,6 +2299,7 @@
     });
     document.getElementById("zerar-mfa")?.addEventListener("click", async () => {
       if (!(await confirmar(`Zerar a verificação em duas etapas de ${p.nome || p.email}? Faça isso só se você confirmou com a própria pessoa (por telefone ou pessoalmente) que ela perdeu ou trocou de celular.`, "Zerar"))) return;
+      if (!(await confirmarCodigo("Para zerar a verificação de outra pessoa, confirme com o seu código."))) return;
       const { data, error } = await sb.functions.invoke("zerar-2fa", { body: { usuario_id: id } });
       let erroMsg = error ? (data?.erro || error.message) : data?.erro;
       if (error && error.context && typeof error.context.json === "function") { try { erroMsg = (await error.context.json()).erro || erroMsg; } catch { /* mantém */ } }
@@ -2456,6 +2459,7 @@
     });
     document.getElementById("trocar-celular").addEventListener("click", async () => {
       if (!(await confirmar("Trocar de celular? Sua verificação atual será apagada e você sai do portal. Ao entrar de novo, com a senha, configure o aplicativo no celular novo.", "Trocar de celular"))) return;
+      if (!(await confirmarCodigo("Para trocar de celular, confirme com o código do aparelho atual."))) return;
       const { data } = await sb.auth.mfa.listFactors();
       for (const f of data?.all || []) {
         const { error } = await sb.auth.mfa.unenroll({ factorId: f.id });
@@ -2470,6 +2474,7 @@
       const v = valoresForm(e.target);
       if (!v.s1 || v.s1.length < 8) return toast("A senha precisa ter pelo menos 8 caracteres.", "erro");
       if (v.s1 !== v.s2) return toast("As duas senhas não são iguais.", "erro");
+      if (!(await confirmarCodigo("Para trocar a senha, confirme com o código do celular."))) return;
       const { error } = await sb.auth.updateUser({ password: v.s1 });
       if (error) return toast(traduzErro(error), "erro");
       e.target.reset();
@@ -2557,7 +2562,7 @@
       <h1>Acesso em configuração</h1>
       <p class="sub">Seu login foi criado, mas a InfoPrime ainda está liberando o seu acesso, ou ele foi bloqueado. Se precisar, fale com a gente: (22) 98808-3414.</p>
       <button class="btn btn-vidro" id="sair" type="button">Sair</button></div></main>`;
-    document.getElementById("sair").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("entrar.html"); });
+    document.getElementById("sair").addEventListener("click", async () => { await sair(); location.replace("entrar.html"); });
   };
 
   const telaContaBloqueada = (perfil) => {
@@ -2568,11 +2573,67 @@
       <p class="sub">Por segurança, seu acesso foi bloqueado após 5 senhas erradas seguidas${perfil.bloqueado_login_em ? ` (${esc(fmtDataHora(perfil.bloqueado_login_em))})` : ""}. Para voltar a entrar, peça para ${esc(quem)} desbloquear. Se não foi você quem errou a senha, avise: pode ter sido alguém tentando entrar na sua conta.</p>
       <p class="sub">InfoPrime: (22) 98808-3414</p>
       <button class="btn btn-vidro" id="sair" type="button">Sair</button></div></main>`;
-    document.getElementById("sair").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("entrar.html"); });
+    document.getElementById("sair").addEventListener("click", async () => { await sair(); location.replace("entrar.html"); });
   };
 
   // ---------------------------------------------------------------- verificação em duas etapas (v2.4)
   const MSG_PERDEU = "Perdeu ou trocou de celular? Peça ao gerente da sua empresa ou à InfoPrime para zerar a verificação; no próximo login você configura de novo.";
+  const sair = () => sb.auth.signOut({ scope: "local" });  // sai só deste aparelho
+  const idSessao = async () => (await sb.auth.getSession()).data?.session?.user?.id || "";
+
+  // Navegador confiável: dispensa o código por 1 dia. Quem confere o prazo é o banco;
+  // aqui fica só o token, que sem a senha não serve para nada.
+  const CONFIAR = "infoprime-confiar-";
+  const lerConfianca = (uid) => {
+    try {
+      const c = JSON.parse(localStorage.getItem(CONFIAR + uid));
+      return c && Date.parse(c.expira_em) > Date.now() ? c : null;
+    } catch { return null; }
+  };
+  const confiarNavegador = async () => {
+    try {
+      const { data, error } = await sb.rpc("confiar_navegador");
+      if (!error && data?.token) localStorage.setItem(CONFIAR + await idSessao(), JSON.stringify(data));
+    } catch { /* sem armazenamento: só pede o código da próxima vez */ }
+  };
+  const usarNavegadorConfiavel = async () => {
+    const uid = await idSessao(), c = lerConfianca(uid);
+    if (!c) return false;
+    const { data } = await sb.rpc("usar_navegador_confiavel", { p_token: c.token });
+    if (data === true) return true;
+    try { localStorage.removeItem(CONFIAR + uid); } catch { /* ok */ }
+    return false;
+  };
+  const verificarCodigo = async (code) => {
+    const { data } = await sb.auth.mfa.listFactors();
+    const fator = (data?.totp || []).find((f) => f.status === "verified");
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: fator?.id, code });
+    return error ? traduzErroMfa(error) : null;
+  };
+
+  // Ações sensíveis e fim do prazo: pede o código numa janela, sem perder a tela atual.
+  const confirmarCodigo = async (motivo) => {
+    const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (data?.currentLevel === "aal2" || data?.nextLevel !== "aal2") return true;
+    return new Promise((pronto) => {
+      let ok = false;
+      const j = abrirJanela("Código de verificação", `<p class="fraco" style="margin:0 0 14px">${esc(motivo)}</p>
+        <form id="form-mfa" novalidate><div id="msg-mfa" hidden></div>${campoCodigo}
+          <div class="acoes-form"><button class="btn btn-luz" type="submit" data-texto="Confirmar">Confirmar</button></div></form>`, () => pronto(ok));
+      ligarCodigo(verificarCodigo, () => { ok = true; j.fechar(); });
+    });
+  };
+  // Sessão liberada pela confiança: quando o prazo acaba, pede o código de novo.
+  const vigiarConfianca = async () => {
+    const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    const c = lerConfianca(await idSessao());
+    if (!c || data?.currentLevel === "aal2") return;
+    const timer = setInterval(async () => {
+      if (Date.now() < Date.parse(c.expira_em) - 60000) return;
+      clearInterval(timer);
+      if (!(await confirmarCodigo("O prazo de 1 dia deste navegador terminou. Digite o código do celular para continuar."))) location.reload();
+    }, 15000);
+  };
   const traduzErroMfa = (e) => (/invalid totp|invalid.*code|expired/i.test(e?.message || "") ? "Código incorreto ou expirado. Confira se a hora do celular está no automático e tente o código atual." : traduzErro(e));
   const cartaoMfa = (conteudo) => {
     raiz.innerHTML = `<main class="entrada"><div class="cartao-entrada vidro cartao-mfa">
@@ -2580,10 +2641,10 @@
       ${conteudo}
       <div class="links-entrada"><button type="button" id="sair-mfa">Sair</button><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></div>
     </div></main>`;
-    document.getElementById("sair-mfa").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("entrar.html"); });
+    document.getElementById("sair-mfa").addEventListener("click", async () => { await sair(); location.replace("entrar.html"); });
   };
   const campoCodigo = `<label class="campo">Código de 6 números<input id="codigo-mfa" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></label>`;
-  const ligarCodigo = (aoEnviar) => {
+  const ligarCodigo = (aoEnviar, aoConcluir = () => location.reload()) => {
     const form = document.getElementById("form-mfa"), campo = document.getElementById("codigo-mfa"), msg = document.getElementById("msg-mfa");
     const btn = form.querySelector("button[type=submit]");
     campo.focus();
@@ -2594,21 +2655,22 @@
       btn.disabled = true; btn.textContent = "Conferindo…";
       const erro = await aoEnviar(campo.value);
       if (erro) { btn.disabled = false; btn.textContent = btn.dataset.texto; msg.className = "aviso erro"; msg.textContent = erro; msg.hidden = false; campo.value = ""; campo.focus(); return; }
-      location.reload();
+      aoConcluir();
     });
   };
 
-  const telaCodigoMfa = async () => {
-    const { data } = await sb.auth.mfa.listFactors();
-    const fator = (data?.totp || []).find((f) => f.status === "verified");
+  const telaCodigoMfa = () => {
     cartaoMfa(`<h1>Código de verificação</h1>
       <p class="sub">Abra o aplicativo autenticador no celular (Microsoft ou Google Authenticator) e digite o código da InfoPrime.</p>
-      <form id="form-mfa" novalidate><div id="msg-mfa" hidden></div>${campoCodigo}
+      <form id="form-mfa" novalidate><div id="msg-mfa" hidden></div>
+        <label class="check confiar"><input type="checkbox" id="confiar"> <span>Confiar neste navegador por 1 dia <small>Não marque em computador compartilhado.</small></span></label>
+        ${campoCodigo}
         <button class="btn btn-luz" type="submit" data-texto="Entrar">Entrar</button></form>
       <p class="fraco dica-mfa">${esc(MSG_PERDEU)}</p>`);
     ligarCodigo(async (code) => {
-      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: fator?.id, code });
-      return error ? traduzErroMfa(error) : null;
+      const erro = await verificarCodigo(code);
+      if (!erro && document.getElementById("confiar").checked) await confiarNavegador();
+      return erro;
     });
   };
 
@@ -2645,7 +2707,7 @@
     const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
     if (error) throw error;
     if (data?.currentLevel === "aal2") return true;
-    if (data?.nextLevel === "aal2") await telaCodigoMfa(); else await telaConfigurarMfa();
+    if (data?.nextLevel === "aal2") { if (await usarNavegadorConfiavel()) return true; telaCodigoMfa(); } else await telaConfigurarMfa();
     return false;
   };
 
@@ -2675,6 +2737,7 @@
     montarCasca();
     window.addEventListener("hashchange", rotear);
     rotear();
+    vigiarConfianca();
     sb.auth.onAuthStateChange((evento) => { if (evento === "SIGNED_OUT") location.replace("entrar.html"); });
   };
 
