@@ -3,7 +3,7 @@
    Toda regra de acesso é garantida no banco (schema.sql). Esconder um botão aqui
    é só conforto visual, nunca a proteção. */
 {
-  const { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, botaoVerSenha } = window.Portal;
+  const { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, botaoVerSenha, faltaNaSenha, mostrarRegrasSenha } = window.Portal;
   let sb;  // cliente do Supabase, criado em iniciar()
   const raiz = document.getElementById("raiz");
   // Botões "Tentar de novo" (sem onclick no HTML, por causa da política de segurança da página)
@@ -2469,10 +2469,12 @@
       location.replace("entrar.html");
     });
     botaoVerSenha(document.getElementById("form-senha"));
+    mostrarRegrasSenha(document.querySelector("#form-senha [name=s1]"));
     document.getElementById("form-senha").addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = valoresForm(e.target);
-      if (!v.s1 || v.s1.length < 8) return toast("A senha precisa ter pelo menos 8 caracteres.", "erro");
+      const falta = faltaNaSenha(v.s1 || "");
+      if (falta) return toast(falta, "erro");
       if (v.s1 !== v.s2) return toast("As duas senhas não são iguais.", "erro");
       if (!(await confirmarCodigo("Para trocar a senha, confirme com o código do celular."))) return;
       const { error } = await sb.auth.updateUser({ password: v.s1 });

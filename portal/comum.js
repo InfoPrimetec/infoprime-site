@@ -68,9 +68,12 @@
     if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
     if (/row-level security|permission denied/i.test(m) || cod === "42501") return "Você não tem permissão para fazer isso.";
     if (/JSON object requested|multiple \(or no\) rows|PGRST116/i.test(m)) return "Você não tem permissão para fazer isso ou o registro não existe mais.";
-    if (/Password should be at least|weak.?password/i.test(m)) return "Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.";
-    if (/pwned|leaked|compromised/i.test(m)) return "Essa senha aparece em vazamentos conhecidos na internet. Escolha outra.";
-    if (/same.*password|different from the old/i.test(m)) return "A nova senha precisa ser diferente da atual.";
+    if (/pwned|leaked|compromised|known to be weak/i.test(m)) return "Essa senha aparece em vazamentos conhecidos na internet. Escolha outra.";
+    if (cod === "weak_password" || /Password should/i.test(m)) return "Senha fraca. Ela precisa cumprir todos os requisitos da lista.";
+    if (cod === "same_password" || /same.*password|different from the old/i.test(m)) return "A nova senha precisa ser diferente da atual.";
+    if (cod === "insufficient_aal" || /AAL2/i.test(m)) return "Confirme com o código do celular para trocar a senha.";
+    if (/invalid totp/i.test(m)) return "Código incorreto ou expirado. Confira se a hora do celular está no automático e tente o código atual.";
+    if (cod === "session_not_found" || /session.*missing|session.*not.*found/i.test(m)) return "O link expirou. Peça um novo em “Esqueci minha senha”.";
     if (/rate limit|too many/i.test(m) || cod === "429") return "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
     if (/captcha/i.test(m)) return "Confirme que você não é um robô e tente de novo.";
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Sem conexão com o servidor. Verifique sua internet.";
@@ -106,5 +109,29 @@
     campo.form?.addEventListener("submit", () => mostrar(false));
   });
 
-  window.Portal = { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, botaoVerSenha };
+  // Requisitos da senha: os mesmos configurados no Supabase (Authentication > Sign In / Providers > Email)
+  const REGRAS_SENHA = [
+    ["Pelo menos 8 caracteres", (s) => s.length >= 8],
+    ["Letras maiúsculas e minúsculas", (s) => /[a-z]/.test(s) && /[A-Z]/.test(s)],
+    ["Pelo menos 1 número", (s) => /[0-9]/.test(s)],
+    ["Pelo menos 1 caractere especial (ex.: ! @ # $ %)", (s) => /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/.test(s)],
+  ];
+  const faltaNaSenha = (s) => {
+    const falta = REGRAS_SENHA.filter(([, ok]) => !ok(s)).map(([t]) => t.toLowerCase());
+    return falta.length ? `Falta na senha: ${falta.join("; ")}.` : null;
+  };
+  // Mostra a lista abaixo do campo e marca cada item enquanto a pessoa digita
+  const mostrarRegrasSenha = (campo) => {
+    const lista = document.createElement("ul");
+    lista.className = "regras-senha";
+    lista.id = "regras-senha";
+    lista.innerHTML = REGRAS_SENHA.map(([t]) => `<li>${esc(t)}</li>`).join("");
+    campo.closest("label").after(lista);
+    campo.setAttribute("aria-describedby", lista.id);
+    const marcar = () => REGRAS_SENHA.forEach(([, ok], i) => lista.children[i].classList.toggle("ok", ok(campo.value)));
+    campo.addEventListener("input", marcar);
+    campo.form.addEventListener("reset", () => setTimeout(marcar));
+  };
+
+  window.Portal = { faltaNaSenha, mostrarRegrasSenha, criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, botaoVerSenha };
 })();

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="portal.css?v=16">
+<link rel="stylesheet" href="portal.css?v=17">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><div class="luz l1"></div><div class="luz l2"></div></div>
@@ -26,7 +26,7 @@
 
     <section id="tela-senha" hidden>
       <h1>Crie sua senha</h1>
-      <p class="sub" id="ola">Escolha uma senha com pelo menos 8 caracteres.</p>
+      <p class="sub" id="ola">Escolha a senha que você vai usar no portal.</p>
       <form id="form-senha" novalidate>
         <div id="msg" hidden></div>
         <label class="campo">Nova senha
@@ -34,6 +34,10 @@
         </label>
         <label class="campo">Repita a senha
           <input type="password" id="senha2" autocomplete="new-password" minlength="8" required>
+        </label>
+        <label class="campo" id="campo-codigo" hidden>Código do celular (6 números)
+          <input id="codigo-mfa" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="ajuda-codigo">
+          <small id="ajuda-codigo">Sua conta tem verificação em duas etapas. Abra o aplicativo autenticador e digite o código da InfoPrime.</small>
         </label>
         <button class="btn btn-luz" type="submit">Salvar e entrar</button>
       </form>
@@ -54,7 +58,7 @@
 </main>
 
 <script src="config.js?v=13"></script>
-<script src="comum.js?v=13"></script>
-<script src="definir-senha.js?v=13"></script>
+<script src="comum.js?v=14"></script>
+<script src="definir-senha.js?v=14"></script>
 </body>
 </html>

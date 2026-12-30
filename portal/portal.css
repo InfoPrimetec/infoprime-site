@@ -598,3 +598,10 @@ body { font-family: var(--sans); }
 .ver-senha:hover { color: var(--ink); }
 .ver-senha:focus-visible { outline: 2px solid var(--acc); outline-offset: -4px; border-radius: 12px; }
 .ver-senha svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Requisitos da senha */
+.regras-senha { list-style: none; margin: -4px 0 0; padding: 0; display: grid; gap: 5px; font-size: .84rem; color: var(--mute); grid-column: 1 / -1; }
+.regras-senha li::before { content: "○"; display: inline-block; width: 1.5em; }
+.regras-senha li.ok { color: var(--ok); }
+.regras-senha li.ok::before { content: "✓"; }
+.campo small { font-weight: 400; color: var(--mute); font-size: .82rem; line-height: 1.5; }
