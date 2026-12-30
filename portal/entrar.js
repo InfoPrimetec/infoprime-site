@@ -1,6 +1,6 @@
 /* InfoPrime — Portal do Cliente: entrar.html */
 (async () => {
-  const { criarCliente, traduzErro, demo, faixaDemo } = window.Portal;
+  const { criarCliente, traduzErro } = window.Portal;
   const $ = (id) => document.getElementById(id);
   let sb;
   try { sb = await criarCliente(); }
@@ -17,7 +17,6 @@
   // Na 5ª seguida a conta fica bloqueada até o gerente ou a InfoPrime desbloquear.
   const cfg = window.INFOPRIME_CONFIG || {};
   const entrarPeloServidor = async (corpo) => {
-    if (demo) return (await sb.functions.invoke("entrar", { body: corpo })).data || {};
     try {
       const r = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/functions/v1/entrar`, {
         method: "POST",
@@ -36,7 +35,7 @@
   // estiver ativado no painel do Supabase. Aí o próprio servidor recusa login sem ele.
   const chaveCaptcha = (window.INFOPRIME_CONFIG || {}).captchaSiteKey || "";
   const captcha = {};
-  if (chaveCaptcha && !demo) {
+  if (chaveCaptcha) {
     try {
       await new Promise((ok, falha) => {
         const s = document.createElement("script");
@@ -56,12 +55,6 @@
   }
   const tokenCaptcha = (form) => (captcha[form] ? captcha[form].token : undefined);
   const renovarCaptcha = (form) => { if (captcha[form]) { captcha[form].token = ""; window.turnstile.reset(captcha[form].id); } };
-
-  if (demo) {
-    faixaDemo();
-    $("email").value = "demonstracao@infoprime.test";
-    $("senha").value = "demonstracao";
-  }
 
   sb.auth.getSession().then(({ data }) => { if (data?.session) location.replace("index.html"); });
 
@@ -91,10 +84,8 @@
       if (r.bloqueado) $("senha").value = "";
       return;
     }
-    if (!demo) {
-      const { error } = await sb.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
-      if (error) return mostrar(msg, "erro", traduzErro(error));
-    }
+    const { error } = await sb.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+    if (error) return mostrar(msg, "erro", traduzErro(error));
     location.replace("index.html");
   });
 

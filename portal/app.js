@@ -3,8 +3,8 @@
    Toda regra de acesso é garantida no banco (schema.sql). Esconder um botão aqui
    é só conforto visual, nunca a proteção. */
 {
-  const { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, demo, faixaDemo } = window.Portal;
-  let sb;  // cliente do Supabase (ou da demonstração), criado em iniciar()
+  const { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro } = window.Portal;
+  let sb;  // cliente do Supabase, criado em iniciar()
   const raiz = document.getElementById("raiz");
   // Botões "Tentar de novo" (sem onclick no HTML, por causa da política de segurança da página)
   document.addEventListener("click", (e) => { if (e.target.closest("[data-recarregar]")) location.reload(); });
@@ -1195,6 +1195,9 @@
   };
   const valorParaCampo = (n) => (n || n === 0 ? Number(n).toFixed(2).replace(".", ",") : "");
 
+  // Empresas abertas na lista do Financeiro (lembra enquanto o portal estiver aberto)
+  const cobAbertas = new Set();
+
   const telaFinanceiro = async (params) => {
     if (!ehMaster()) return semAcesso();
     carregando();
@@ -1241,21 +1244,53 @@
       if (["pagas", "todas", "canceladas"].includes(f)) lista.reverse();
       const total = soma(lista.filter((c) => !c.cancelada));
       const alvo = document.getElementById("lista-cob");
-      alvo.innerHTML = lista.length ? `
-        <div class="topo-painel"><h2>${esc(FILTRO_COB[f])}</h2><span class="fraco">${lista.length} cobrança${lista.length === 1 ? "" : "s"} · ${esc(moeda(total))}</span></div>
-        <div class="tabela-wrap"><table class="resp">
-          <thead><tr><th>Vencimento</th><th>Empresa</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th><th class="num">Ações</th></tr></thead>
-          <tbody>${lista.map((c) => `<tr>
+      // Uma linha por empresa; as cobranças aparecem ao clicar.
+      const porEmpresa = new Map();
+      lista.forEach((c) => { if (!porEmpresa.has(c.empresa_id)) porEmpresa.set(c.empresa_id, []); porEmpresa.get(c.empresa_id).push(c); });
+      const grupos = [...porEmpresa].map(([id, itens]) => {
+        const abertas = itens.filter((c) => !c.pago_em && !c.cancelada);
+        const atrasadas = abertas.filter((c) => c.vencimento < hoje);
+        const proxima = abertas.filter((c) => c.vencimento >= hoje).map((c) => c.vencimento).sort()[0];
+        return { id, itens, atrasadas, proxima, nome: nomeEmpresa(itens[0].empresas), total: soma(itens.filter((c) => !c.cancelada)) };
+      }).sort((a, b) => (b.atrasadas.length > 0) - (a.atrasadas.length > 0) || a.nome.localeCompare(b.nome, "pt-BR"));
+      const linhaCob = (c) => `<tr>
             <td class="mono" data-l="Vencimento">${esc(fmtDia(c.vencimento))}</td>
-            <td data-l="Empresa">${esc(nomeEmpresa(c.empresas))}</td>
             <td class="titulo-cel"><strong>${esc(c.descricao)}</strong><span>${esc([TIPO_COB[c.tipo], c.competencia, c.pago_em ? "pago em " + fmtDia(c.pago_em) + (c.forma_pagamento ? " · " + FORMA_PG[c.forma_pagamento] : "") : ""].filter(Boolean).join(" · "))}</span></td>
             <td class="num" data-l="Valor"><b>${esc(moeda(c.valor))}</b></td>
             <td data-l="Situação">${tagCobranca(c)}</td>
             <td class="num"><div class="acoes-linha">
               ${!c.pago_em && !c.cancelada ? `<button class="btn btn-ok btn-peq" data-pagar="${esc(c.id)}" type="button">Registrar pagamento</button>` : ""}
               <button class="btn btn-vidro btn-peq" data-editar="${esc(c.id)}" type="button">Editar</button></div></td>
-          </tr>`).join("")}</tbody></table></div>`
+          </tr>`;
+      const blocoEmpresa = (g) => `<details class="grupo-cob" data-grupo="${esc(g.id)}"${emp || termo || cobAbertas.has(g.id) ? " open" : ""}>
+          <summary>
+            <span class="gc-nome"><strong>${esc(g.nome)}</strong><span>${g.itens.length} cobrança${g.itens.length === 1 ? "" : "s"}${g.proxima ? ` · próxima vence em ${esc(fmtDia(g.proxima))}` : ""}</span></span>
+            ${g.atrasadas.length ? `<span class="tag gc-atraso">${g.atrasadas.length} vencida${g.atrasadas.length === 1 ? "" : "s"} · ${esc(moeda(soma(g.atrasadas)))}</span>` : ""}
+            <b class="gc-total">${esc(moeda(g.total))}</b>
+          </summary>
+          <div class="tabela-wrap"><table class="resp">
+            <thead><tr><th>Vencimento</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th><th class="num">Ações</th></tr></thead>
+            <tbody>${g.itens.map(linhaCob).join("")}</tbody></table></div>
+        </details>`;
+      alvo.innerHTML = lista.length ? `
+        <div class="topo-painel"><h2>${esc(FILTRO_COB[f])}</h2><span class="gc-resumo"><span class="fraco">${grupos.length} empresa${grupos.length === 1 ? "" : "s"} · ${lista.length} cobrança${lista.length === 1 ? "" : "s"} · ${esc(moeda(total))}</span>
+          ${grupos.length > 1 ? '<button class="btn btn-vidro btn-peq" id="gc-todas" type="button"></button>' : ""}</span></div>
+        <div class="grupos-cob">${grupos.map(blocoEmpresa).join("")}</div>`
         : `<div class="vazio"><strong>Nenhuma cobrança aqui.</strong>${todas.length ? "Tente outro filtro." : "Lance a primeira em “Nova cobrança”."}</div>`;
+      const blocos = [...alvo.querySelectorAll(".grupo-cob")];
+      const botaoTodas = document.getElementById("gc-todas");
+      const rotuloTodas = () => { if (botaoTodas) botaoTodas.textContent = blocos.every((b) => b.open) ? "Recolher todas" : "Expandir todas"; };
+      const guardar = (b, aberta) => (aberta ? cobAbertas.add(b.dataset.grupo) : cobAbertas.delete(b.dataset.grupo));
+      blocos.forEach((b) => {
+        b.querySelector("summary").addEventListener("click", () => guardar(b, !b.open));
+        b.addEventListener("toggle", rotuloTodas);
+      });
+      botaoTodas?.addEventListener("click", () => {
+        const abrir = !blocos.every((b) => b.open);
+        blocos.forEach((b) => { b.open = abrir; guardar(b, abrir); });
+        rotuloTodas();
+      });
+      rotuloTodas();
       alvo.querySelectorAll("[data-pagar]").forEach((b) => b.addEventListener("click", () => janelaPagamento(todas.find((c) => c.id === b.dataset.pagar), params)));
       alvo.querySelectorAll("[data-editar]").forEach((b) => b.addEventListener("click", () => janelaCobranca(todas.find((c) => c.id === b.dataset.editar), empresas, params)));
     };
@@ -2569,7 +2604,6 @@
       <p class="sub">Abra o aplicativo autenticador no celular (Microsoft ou Google Authenticator) e digite o código da InfoPrime.</p>
       <form id="form-mfa" novalidate><div id="msg-mfa" hidden></div>${campoCodigo}
         <button class="btn btn-luz" type="submit" data-texto="Entrar">Entrar</button></form>
-      ${demo ? '<p class="fraco dica-mfa">Demonstração: qualquer código de 6 números funciona.</p>' : ""}
       <p class="fraco dica-mfa">${esc(MSG_PERDEU)}</p>`);
     ligarCodigo(async (code) => {
       const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: fator?.id, code });
@@ -2596,7 +2630,6 @@
       <details class="chave-mfa"><summary>Não consegue ler o QR code?</summary><p>No aplicativo, escolha digitar a chave e use: <code>${esc(data.totp.secret)}</code></p></details>
       <form id="form-mfa" novalidate><div id="msg-mfa" hidden></div>${campoCodigo}
         <button class="btn btn-luz" type="submit" data-texto="Ativar e entrar">Ativar e entrar</button></form>
-      ${demo ? '<p class="fraco dica-mfa">Demonstração: o QR acima é ilustrativo e qualquer código de 6 números funciona.</p>' : ""}
       <p class="fraco dica-mfa">Guarde bem o celular. ${esc(MSG_PERDEU)}</p>`);
     ligarCodigo(async (code) => {
       const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code });
@@ -2620,15 +2653,6 @@
     catch (e) {
       raiz.innerHTML = `<main class="entrada"><div class="cartao-entrada vidro"><h1>Portal indisponível</h1><p class="sub">${esc(e.message)}</p><button class="btn btn-vidro" type="button" data-recarregar>Tentar de novo</button></div></main>`;
       return;
-    }
-    if (demo) {
-      const f = faixaDemo();
-      const sel = document.createElement("label");
-      sel.innerHTML = `Ver como: <select id="demo-papel"><option value="master">MASTER (você)</option><option value="gerente">Gerente do cliente</option><option value="subusuario">Usuário do cliente (recepção)</option><option value="financeiro">Usuário do cliente (financeiro)</option></select>`;
-      f.appendChild(sel);
-      const s = sel.querySelector("select");
-      s.value = window.demoPapelAtual();
-      s.addEventListener("change", () => { window.demoTrocarPapel(s.value); location.hash = "#/inicio"; location.reload(); });
     }
     const { data } = await sb.auth.getSession();
     const sessao = data?.session;

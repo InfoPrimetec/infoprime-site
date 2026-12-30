@@ -1,11 +1,10 @@
 /* InfoPrime — Portal do Cliente: definir-senha.html */
 (async () => {
-  const { criarCliente, traduzErro, demo, faixaDemo } = window.Portal;
+  const { criarCliente, traduzErro } = window.Portal;
   const $ = (id) => document.getElementById(id);
   let sb;
   try { sb = await criarCliente(); }
   catch (e) { $("esperando").innerHTML = `<p class="aviso erro">${e.message}</p>`; return; }
-  if (demo) faixaDemo();
 
   let pronto = false;
   const liberar = (session) => {
@@ -23,8 +22,7 @@
   sb.auth.getSession().then(({ data }) => liberar(data?.session));
   setTimeout(() => {
     if (!pronto) { $("esperando").hidden = true; $("link-invalido").hidden = false; }
-  }, demo ? 600 : 5000);
-  if (demo) sb.auth.signInWithPassword({ email: "demo", password: "demo" }).then(() => sb.auth.getSession()).then(({ data }) => liberar(data.session));
+  }, 5000);
 
   $("form-senha").addEventListener("submit", async (e) => {
     e.preventDefault();

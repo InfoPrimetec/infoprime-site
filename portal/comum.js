@@ -2,11 +2,8 @@
 (() => {
   const cfg = window.INFOPRIME_CONFIG || {};
   const configurado = /^https:\/\//.test(cfg.supabaseUrl || "") && (cfg.supabaseAnonKey || "").length > 20;
-  // Demonstração só existe enquanto o portal não está ligado ao Supabase.
-  const demo = !configurado;
 
-  // A biblioteca do Supabase só é baixada quando o portal está configurado,
-  // e sem travar a página: se o download falhar ou demorar, aparece um aviso.
+  // A biblioteca do Supabase é baixada sem travar a página: se o download falhar ou demorar, aparece um aviso.
   // Versão travada + verificação de integridade (SRI): se o arquivo no CDN for
   // alterado por alguém, o navegador se recusa a executá-lo.
   // Para atualizar: troque a versão e o hash juntos (veja o guia de instalação).
@@ -24,7 +21,7 @@
   });
 
   const criarCliente = async () => {
-    if (demo) return window.criarClienteDemo();
+    if (!configurado) throw new Error("Portal em manutenção. Tente mais tarde ou fale com a InfoPrime: (22) 98808-3414.");
     if (!window.supabase?.createClient) await carregarScript(SUPABASE_CDN, SUPABASE_SRI);
     return window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -81,19 +78,10 @@
     if (cod === "23505" || /duplicate key/i.test(m)) return "Esse registro já existe.";
     if (cod === "23503" || /foreign key/i.test(m)) return "Esse item está ligado a outro registro e não pode ser alterado assim.";
     if (cod === "22P02" || cod === "22007" || cod === "22008") return "Algum campo está num formato inválido.";
-    // Mensagens escritas pelo portal (regras do banco, demonstração): em português, sem termos técnicos.
+    // Mensagens escritas pelo portal (regras do banco): em português, sem termos técnicos.
     if ((cod === "P0001" || !cod) && /[áéíóúâêôãõç]|^[A-ZÀ-Ú][a-zà-ú]+ /.test(m) && !/relation|column|constraint|violates|syntax|function|null value|schema/i.test(m)) return m;
     return "Algo deu errado. Tente novamente; se continuar, fale com a InfoPrime.";
   };
 
-  const faixaDemo = () => {
-    if (!demo) return;
-    const f = document.createElement("div");
-    f.className = "faixa-demo";
-    f.innerHTML = `<span><b>Modo demonstração:</b> dados fictícios, nada é enviado para servidor.${configurado ? "" : " O portal ainda não foi conectado ao Supabase."}</span>`;
-    document.body.prepend(f);
-    return f;
-  };
-
-  window.Portal = { cfg, configurado, demo, criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, faixaDemo };
+  window.Portal = { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro };
 })();

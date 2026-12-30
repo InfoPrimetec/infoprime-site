@@ -1,18 +1,10 @@
 /*
   InfoPrime — Portal do Cliente: configuração
   ------------------------------------------------------------
-  Depois de criar o projeto no Supabase, abra:
-    Project Settings > API (ou "Data API" / "API Keys")
-  e cole abaixo:
-    - Project URL           -> supabaseUrl
-    - chave "anon" / public -> supabaseAnonKey
-
-  A chave "anon" pode ficar no site: ela só dá acesso ao que as
-  regras do banco (schema.sql) permitem para cada usuário logado.
-  NUNCA cole aqui a chave "service_role".
-
-  Enquanto estiver com os textos COLE_AQUI, o portal abre em
-  modo demonstração, com dados fictícios.
+  Endereço e chave pública do projeto no Supabase. A chave pública
+  pode ficar no site: ela só dá acesso ao que as regras do banco
+  permitem para cada usuário logado.
+  NUNCA cole aqui a chave secreta (sb_secret_ ou service_role).
 */
 window.INFOPRIME_CONFIG = {
   supabaseUrl: "https://ntwhdicysqobeiiiubre.supabase.co",
