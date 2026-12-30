@@ -3,7 +3,7 @@
    Toda regra de acesso é garantida no banco (schema.sql). Esconder um botão aqui
    é só conforto visual, nunca a proteção. */
 {
-  const { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro } = window.Portal;
+  const { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, botaoVerSenha } = window.Portal;
   let sb;  // cliente do Supabase, criado em iniciar()
   const raiz = document.getElementById("raiz");
   // Botões "Tentar de novo" (sem onclick no HTML, por causa da política de segurança da página)
@@ -2464,6 +2464,7 @@
       await sb.auth.signOut();
       location.replace("entrar.html");
     });
+    botaoVerSenha(document.getElementById("form-senha"));
     document.getElementById("form-senha").addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = valoresForm(e.target);

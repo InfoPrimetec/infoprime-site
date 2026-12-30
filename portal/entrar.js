@@ -1,6 +1,7 @@
 /* InfoPrime — Portal do Cliente: entrar.html */
 (async () => {
-  const { criarCliente, traduzErro } = window.Portal;
+  const { criarCliente, traduzErro, botaoVerSenha } = window.Portal;
+  botaoVerSenha();
   const $ = (id) => document.getElementById(id);
   let sb;
   try { sb = await criarCliente(); }

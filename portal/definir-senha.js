@@ -1,6 +1,7 @@
 /* InfoPrime — Portal do Cliente: definir-senha.html */
 (async () => {
-  const { criarCliente, traduzErro } = window.Portal;
+  const { criarCliente, traduzErro, botaoVerSenha } = window.Portal;
+  botaoVerSenha();
   const $ = (id) => document.getElementById(id);
   let sb;
   try { sb = await criarCliente(); }
@@ -31,7 +32,7 @@
     const erro = (t) => { msg.className = "aviso erro"; msg.textContent = t; msg.hidden = false; };
     if (s1.length < 8) return erro("A senha precisa ter pelo menos 8 caracteres.");
     if (s1 !== s2) return erro("As duas senhas não são iguais.");
-    const btn = e.target.querySelector("button");
+    const btn = e.target.querySelector("button[type=submit]");
     btn.disabled = true;
     const { error } = await sb.auth.updateUser({ password: s1 });
     if (error) { btn.disabled = false; return erro(traduzErro(error)); }

@@ -83,5 +83,28 @@
     return "Algo deu errado. Tente novamente; se continuar, fale com a InfoPrime.";
   };
 
-  window.Portal = { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro };
+  // Botão de olho para mostrar ou esconder a senha digitada
+  const OLHO = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>';
+  const botaoVerSenha = (area = document) => area.querySelectorAll('input[type="password"]').forEach((campo) => {
+    const caixa = document.createElement("span");
+    caixa.className = "campo-senha";
+    campo.setAttribute("aria-label", campo.closest("label")?.textContent.trim() || "Senha");
+    campo.replaceWith(caixa);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ver-senha";
+    const mostrar = (visivel) => {
+      campo.type = visivel ? "text" : "password";
+      btn.setAttribute("aria-label", visivel ? "Esconder senha" : "Mostrar senha");
+      btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${OLHO}${visivel ? '<path d="M4 4l16 16"/>' : ""}</svg>`;
+    };
+    campo.autocapitalize = "none";
+    campo.spellcheck = false;
+    caixa.append(campo, btn);
+    mostrar(false);
+    btn.addEventListener("click", () => mostrar(campo.type === "password"));
+    campo.form?.addEventListener("submit", () => mostrar(false));
+  });
+
+  window.Portal = { criarCliente, esc, fmtData, fmtDataHora, relativo, toast, traduzErro, botaoVerSenha };
 })();
